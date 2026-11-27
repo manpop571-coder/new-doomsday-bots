@@ -844,6 +844,27 @@
     it:'milioni', ja:'百万', ko:'백만', pt:'milhões', ru:'млн', th:'ล้าน', tr:'milyon',
     vi:'triệu', 'zh-cn':'百万', 'zh-tw':'百萬'
   };
+  var transferMillionNotices = {
+    ar: 'الأرقام بالمليون. إذا كنت تريد تحويل 100 مليون، اكتب فقط 100.',
+    de: 'Die Beträge sind in Millionen angegeben. Für eine Übertragung von 100 Millionen gib einfach 100 ein.',
+    en: 'Amounts are in millions. To transfer 100 million, enter just 100.',
+    es: 'Las cantidades se expresan en millones. Para transferir 100 millones, escribe solo 100.',
+    fr: 'Les montants sont exprimés en millions. Pour transférer 100 millions, saisissez simplement 100.',
+    id: 'Jumlah ditulis dalam satuan juta. Untuk mentransfer 100 juta, cukup masukkan 100.',
+    it: 'Gli importi sono espressi in milioni. Per trasferire 100 milioni, inserisci solo 100.',
+    ja: '数量の単位は百万です。1億を移す場合は「100」と入力してください。',
+    ko: '수량은 백만 단위입니다. 1억을 전송하려면 숫자 100을 입력하세요.',
+    pt: 'As quantidades são expressas em milhões. Para transferir 100 milhões, digite apenas 100.',
+    ru: 'Количество указывается в миллионах. Чтобы отправить 100 миллионов, введите только 100.',
+    th: 'ระบุจำนวนเป็นหน่วยล้าน หากต้องการโอน 100 ล้าน ให้กรอกเพียง 100',
+    tr: 'Miktarlar milyon cinsindendir. 100 milyon aktarmak için yalnızca 100 yazın.',
+    vi: 'Số lượng được tính theo đơn vị triệu. Để chuyển 100 triệu, chỉ cần nhập 100.',
+    'zh-cn': '数量以百万为单位。要转移一亿，只需输入 100。',
+    'zh-tw': '數量以百萬為單位。要轉移一億，只需輸入 100。'
+  };
+  function transferMillionNoticeHtml(id) {
+    return '<p class="section-copy" id="'+esc(id)+'">'+esc(transferMillionNotices[state.lang] || transferMillionNotices.en)+'</p>';
+  }
   function transferUnit() { return transferMillionUnits[state.lang] || transferMillionUnits.en; }
   function transferMillions(raw) {
     var whole = Math.floor(raw / 1000000);
@@ -866,7 +887,7 @@
     return raw;
   }
   function autoAmountsHtml(amounts){var parts=['food','wood','steel','oil'].filter(function(key){return Number(amounts[key]||0)>0;}).map(function(key){return '<span><small>'+esc(tr(key))+'</small><b>'+transferAmountText(amounts[key])+'</b></span>';});return parts.length?parts.join(''):'<span><b>'+transferAmountText(0)+'</b></span>';}
-  function autoAmountEditorHtml(contract){return '<div class="auto-amount-edit"><strong>'+esc(tr('editTransferAmounts'))+'</strong><div class="auto-amount-grid">'+['food','wood','steel','oil'].map(function(key){return '<label><span>'+esc(tr(key))+' ('+transferUnit()+')</span><input class="field" type="text" inputmode="numeric" dir="ltr" autocomplete="off" value="'+transferMillions(contract.requested[key]||0)+'" data-auto-amount-input="'+esc(contract.id)+'" data-auto-resource="'+key+'"></label>';}).join('')+'</div><button type="button" data-auto-amount-save="'+esc(contract.id)+'">'+esc(tr('saveTransferAmounts'))+'</button></div>';}
+  function autoAmountEditorHtml(contract){return '<div class="auto-amount-edit"><strong>'+esc(tr('editTransferAmounts'))+'</strong>'+transferMillionNoticeHtml('auto-million-notice-'+contract.id)+'<div class="auto-amount-grid">'+['food','wood','steel','oil'].map(function(key){return '<label><span>'+esc(tr(key))+' ('+transferUnit()+')</span><input class="field" type="text" inputmode="numeric" dir="ltr" autocomplete="off" value="'+transferMillions(contract.requested[key]||0)+'" data-auto-amount-input="'+esc(contract.id)+'" aria-describedby="auto-million-notice-'+esc(contract.id)+'" data-auto-resource="'+key+'"></label>';}).join('')+'</div><button type="button" data-auto-amount-save="'+esc(contract.id)+'">'+esc(tr('saveTransferAmounts'))+'</button></div>';}
   function autoContractsHtml(){
     // The server selects the scope before its URL-size budget is applied.
     // This guard also keeps legacy owner-wide payloads out of kingdom view.
@@ -914,7 +935,7 @@
     transfer.innerHTML=primaryTabsHtml('transfer')+'<div class="transfer-page-hero"><span class="transfer-page-icon">📦</span><div><div class="region-badge">'+esc(tr('region'))+' · K'+esc(state.kingdom)+'</div><h2>'+esc(tr('transfer'))+'</h2><p>'+esc(tr('aggregateHint'))+'</p></div></div>'+
       '<section class="section-card"><h3 class="section-title"><span>◆</span>'+esc(tr('transferTarget'))+'</h3><input id="transferTarget" class="field" inputmode="numeric" autocomplete="off" value="'+esc(state.transferTarget)+'" placeholder="'+esc(tr('transferTarget'))+'"></section>'+
       '<section class="section-card"><label class="transfer-farm-card"><span class="castle-icon">⏱️</span><span class="transfer-farm-info"><b>'+esc(tr('autoTransfer'))+'</b><small>'+esc(tr('autoTransferHint'))+'</small></span>'+fireSwitch('id="autoTransfer" type="checkbox"',state.autoTransfer)+'</label><div id="autoNotifyFields" '+(state.autoTransfer?'':'hidden')+'><label><span>'+esc(tr('notifyMode'))+'</span><select id="notifyMode" class="field"><option value="self" '+(state.notifyMode==='self'?'selected':'')+'>'+esc(tr('notifySelf'))+'</option><option value="other" '+(state.notifyMode==='other'?'selected':'')+'>'+esc(tr('notifyOther'))+'</option></select></label><input id="recipientTelegram" class="field" inputmode="numeric" value="'+esc(state.recipientTelegram)+'" placeholder="'+esc(tr('recipientTelegram'))+'" '+(state.notifyMode==='other'?'':'hidden')+'></div></section>'+
-      autoContractsHtml()+'<section class="section-card"><h3 class="section-title"><span>◎</span>'+esc(tr('enterAmounts'))+'</h3><p class="section-copy">'+esc(tr('aggregateAmounts'))+'</p><div class="transfer-amounts">'+['food','wood','steel','oil'].map(function(k){return '<label><span>'+esc(tr(k))+' ('+transferUnit()+')</span><input class="field" data-transfer-amount="'+k+'" type="text" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="0" value="'+esc(state.transferAmounts[k])+'"></label>';}).join('')+'</div></section>'+
+      autoContractsHtml()+'<section class="section-card"><h3 class="section-title"><span>◎</span>'+esc(tr('enterAmounts'))+'</h3><p class="section-copy">'+esc(tr('aggregateAmounts'))+'</p>'+transferMillionNoticeHtml('transfer-million-notice')+'<div class="transfer-amounts">'+['food','wood','steel','oil'].map(function(k){return '<label><span>'+esc(tr(k))+' ('+transferUnit()+')</span><input class="field" data-transfer-amount="'+k+'" aria-describedby="transfer-million-notice" type="text" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="0" value="'+esc(state.transferAmounts[k])+'"></label>';}).join('')+'</div></section>'+
       '<section class="section-card"><div class="transfer-select-head"><h3 class="section-title"><span>🏰</span>'+esc(tr('selectedFarms'))+' <b id="transferCount">'+ids.length+'</b></h3><div><button id="selectAllFarms" class="mini-action" type="button">'+esc(tr('selectAll'))+'</button><button id="clearFarms" class="mini-action" type="button">'+esc(tr('clearAll'))+'</button></div></div><p class="section-copy">'+esc(tr('stockLimitNote'))+'</p><div class="transfer-farm-list">'+pageRows(state.farms.filter(function(farm){return !isBasicFarm(farm);}), 'transfer-farms', '',50).map(function(farm){var selected=!!state.transferTargets[farm.id];return '<label class="transfer-farm-card"><span class="castle-icon">🏰</span><span class="transfer-farm-info"><b>'+esc(farm.castle_name)+'</b><small>ID '+esc(farm.id)+' · K'+esc(state.kingdom)+'</small>'+stockHtml(farm,transferAmountText)+stockTimeHtml(farm)+'</span>'+fireSwitch('type="checkbox" data-transfer-farm="'+esc(farm.id)+'"',selected)+'</label>';}).join('')+'</div>'+pageButtons('transfer-farms')+'</section>'+
       '<section class="transfer-submit"><div><span>'+esc(tr('selectedFarms'))+'</span><b id="transferSubmitCount">'+ids.length+'</b></div><button id="confirmTransfer" class="gold-btn" type="button">'+esc(tr('confirmTransfer'))+'</button><div id="transferError" class="transfer-error" role="status"></div></section>';
     bindPrimaryTabs(transfer);
