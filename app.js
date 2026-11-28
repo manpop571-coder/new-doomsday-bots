@@ -865,6 +865,27 @@
   function transferMillionNoticeHtml(id) {
     return '<p class="section-copy" id="'+esc(id)+'">'+esc(transferMillionNotices[state.lang] || transferMillionNotices.en)+'</p>';
   }
+  var transferAmountErrors = {
+    "ar": "اكتب عددًا صحيحًا من 0 إلى 1000000.",
+    "en": "Enter a whole number from 0 to 1000000.",
+    "ru": "Введите целое число от 0 до 1000000.",
+    "de": "Gib eine ganze Zahl von 0 bis 1000000 ein.",
+    "es": "Introduce un número entero de 0 a 1000000.",
+    "fr": "Saisissez un nombre entier de 0 à 1000000.",
+    "id": "Masukkan bilangan bulat dari 0 hingga 1000000.",
+    "it": "Inserisci un numero intero da 0 a 1000000.",
+    "ja": "0から1000000までの整数を入力してください。",
+    "ko": "0부터 1000000까지의 정수를 입력하세요.",
+    "pt": "Insira um número inteiro de 0 a 1000000.",
+    "th": "กรอกจำนวนเต็มตั้งแต่ 0 ถึง 1000000",
+    "tr": "0 ile 1000000 arasında bir tam sayı girin.",
+    "vi": "Nhập số nguyên từ 0 đến 1000000.",
+    "zh-cn": "请输入0到1000000之间的整数。",
+    "zh-tw": "請輸入0到1000000之間的整數。"
+};
+  function transferAmountError(resource) {
+    return tr(resource)+': '+(transferAmountErrors[state.lang] || transferAmountErrors.en)+' '+(transferMillionNotices[state.lang] || transferMillionNotices.en);
+  }
   function transferUnit() { return transferMillionUnits[state.lang] || transferMillionUnits.en; }
   function transferMillions(raw) {
     var whole = Math.floor(raw / 1000000);
@@ -926,7 +947,7 @@
   function manageAutoTransfer(contractId,action,button){if(!tg||!hasTelegramScope()){setMessage(tr('openTelegram'),'error');return;}if(action==='cancel_auto_transfer'&&!window.confirm(tr('cancelTransferConfirm'))){return;}if(action==='hide_auto_transfer'&&!window.confirm(tr('hideTransferConfirm'))){return;}sendCustomerAction(button,{action:action,contract_id:contractId});}
   function updateAutoTransferTarget(contractId,input,button){var target=String(input.value||'').replace(/\D/g,'').slice(0,20);input.value=target;if(!/^\d+$/.test(target)||target==='0'){setMessage(tr('transferInvalid'),'error');return;}if(!tg||!hasTelegramScope()){setMessage(tr('openTelegram'),'error');return;}input.disabled=true;button.disabled=true;try{tg.sendData(JSON.stringify({action:'update_auto_transfer_target',language:state.lang,kingdom_id:state.kingdom,owner_telegram_id:state.owner,contract_id:contractId,target_player_id:target}));setMessage(tr('transferTargetUpdated'),'success');}catch(_){input.disabled=false;button.disabled=false;setMessage(tr('invalid'),'error');}}
   function updateAutoTransferRecipient(contractId,input,button){var recipient=String(input.value||'').replace(/\D/g,'').slice(0,20);input.value=recipient;if(!/^\d+$/.test(recipient)||recipient==='0'){setMessage(tr('transferInvalid'),'error');return;}if(!tg||!hasTelegramScope()){setMessage(tr('openTelegram'),'error');return;}input.disabled=true;button.disabled=true;try{tg.sendData(JSON.stringify({action:'update_auto_transfer_recipient',language:state.lang,kingdom_id:state.kingdom,owner_telegram_id:state.owner,contract_id:contractId,recipient_telegram_id:recipient}));setMessage(tr('transferRecipientUpdated'),'success');}catch(_){input.disabled=false;button.disabled=false;setMessage(tr('invalid'),'error');}}
-  function updateAutoTransferAmounts(contractId,inputs,button){var contract=state.autoContracts.find(function(row){return row.id===contractId;}),resources={},total=0,invalid=false,belowDelivered=false;if(!contract||!inputs.length){setMessage(tr('invalid'),'error');return;}inputs.forEach(function(input){var key=input.dataset.autoResource,value=transferInputUnits(input.value,contract.requested[key]);if(!['food','wood','steel','oil'].includes(key)||value===null){invalid=true;return;}if(value<Number(contract.delivered[key]||0)){belowDelivered=true;}resources[key]=value;total+=value;});if(belowDelivered){setMessage(tr('amountBelowDelivered'),'error');return;}if(invalid||Object.keys(resources).length!==4||total<=0){setMessage(tr('transferInvalid'),'error');return;}if(!tg||!hasTelegramScope()){setMessage(tr('openTelegram'),'error');return;}inputs.forEach(function(input){input.disabled=true;});button.disabled=true;try{tg.sendData(JSON.stringify({action:'update_auto_transfer_amounts',language:state.lang,kingdom_id:state.kingdom,owner_telegram_id:state.owner,contract_id:contractId,resources:resources}));setMessage(tr('transferAmountsUpdated'),'success');}catch(_){inputs.forEach(function(input){input.disabled=false;});button.disabled=false;setMessage(tr('invalid'),'error');}}
+  function updateAutoTransferAmounts(contractId,inputs,button){var contract=state.autoContracts.find(function(row){return row.id===contractId;}),resources={},total=0,invalid=false,amountError="",belowDelivered=false;if(!contract||!inputs.length){setMessage(tr('invalid'),'error');return;}inputs.forEach(function(input){var key=input.dataset.autoResource,value=transferInputUnits(input.value,contract.requested[key]);if(!['food','wood','steel','oil'].includes(key)){invalid=true;return;}if(value===null){invalid=true;amountError=amountError||transferAmountError(key);return;}if(value<Number(contract.delivered[key]||0)){belowDelivered=true;}resources[key]=value;total+=value;});if(belowDelivered){setMessage(tr('amountBelowDelivered'),'error');return;}if(invalid||Object.keys(resources).length!==4||total<=0){setMessage(amountError||tr('transferInvalid'),'error');return;}if(!tg||!hasTelegramScope()){setMessage(tr('openTelegram'),'error');return;}inputs.forEach(function(input){input.disabled=true;});button.disabled=true;try{tg.sendData(JSON.stringify({action:'update_auto_transfer_amounts',language:state.lang,kingdom_id:state.kingdom,owner_telegram_id:state.owner,contract_id:contractId,resources:resources}));setMessage(tr('transferAmountsUpdated'),'success');}catch(_){inputs.forEach(function(input){input.disabled=false;});button.disabled=false;setMessage(tr('invalid'),'error');}}
   function renderTransfer(){
     if(!hasFullPlanFarm()){state.screen='transfer';direction();home.hidden=editor.hidden=language.hidden=true;transfer.hidden=false;backBtn.hidden=false;saveBtn.parentElement.hidden=true;transfer.innerHTML=primaryTabsHtml('transfer')+lockedPlanHtml();bindPrimaryTabs(transfer);return;}
     state.screen='transfer';direction();home.hidden=editor.hidden=language.hidden=true;transfer.hidden=false;backBtn.hidden=false;saveBtn.parentElement.hidden=true;
@@ -966,15 +987,16 @@
   function sendCustomerAction(button,request){if(!tg||!hasTelegramScope()||button.disabled){return;}button.disabled=true;try{tg.sendData(JSON.stringify(Object.assign(request,{language:state.lang,kingdom_id:state.kingdom,owner_telegram_id:state.owner})));setMessage(tr('pendingConfirmation'),'success');}catch(_){button.disabled=false;setMessage(tr('invalid'),'error');}}
   function requestId(){var bytes=new Uint32Array(2);if(window.crypto&&window.crypto.getRandomValues){window.crypto.getRandomValues(bytes);}else{bytes[0]=Math.floor(Math.random()*0xffffffff);bytes[1]=Math.floor(Math.random()*0xffffffff);}return 'tr_'+Date.now().toString(36)+'_'+bytes[0].toString(36)+bytes[1].toString(36);}
   async function confirmTransfer(){
-    var amounts={}, totalAmount=0, invalidAmount=false;
+    var amounts={}, totalAmount=0, amountError="";
     transfer.querySelectorAll('[data-transfer-amount]').forEach(function(input){
       var value=transferInputUnits(input.value);
-      if(value===null){invalidAmount=true;return;}
+      if(value===null){amountError=amountError||transferAmountError(input.dataset.transferAmount);return;}
       amounts[input.dataset.transferAmount]=value;
       totalAmount+=value;
     });
     var ids=selectedTransferFarms(), target=String(state.transferTarget||'');
-    if(invalidAmount||!totalAmount||!ids.length||!/^\d+$/.test(target)||ids.includes(target)||(state.autoTransfer&&state.notifyMode==='other'&&!/^\d+$/.test(state.recipientTelegram))){document.getElementById('transferError').textContent=tr('transferInvalid');return;}
+    if(amountError){document.getElementById('transferError').textContent=amountError;return;}
+    if(!totalAmount||!ids.length||!/^\d+$/.test(target)||ids.includes(target)||(state.autoTransfer&&state.notifyMode==='other'&&!/^\d+$/.test(state.recipientTelegram))){document.getElementById('transferError').textContent=tr('transferInvalid');return;}
     if(!tg){document.getElementById('transferError').textContent=tr('openTelegram');return;}
     var button=document.getElementById('confirmTransfer');button.disabled=true;
     try{var request={action:state.autoTransfer?'create_auto_transfer':'transfer_resources',request_id:requestId(),language:state.lang,kingdom_id:state.kingdom,owner_telegram_id:state.owner,target_player_id:target,farm_ids:ids,resources:amounts,notify_mode:state.notifyMode,recipient_telegram_id:state.notifyMode==='other'?state.recipientTelegram:state.owner};var wire=JSON.stringify(request);if(new TextEncoder().encode(wire).length>4096){if(!window.FarmPanelTransport){throw new Error('request too large');}wire=await window.FarmPanelTransport.stage(request);}tg.sendData(wire);document.getElementById('transferError').className='transfer-error success';document.getElementById('transferError').textContent=tr(state.autoTransfer?'autoTransferSaved':'transferSent');}
